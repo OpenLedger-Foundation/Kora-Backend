@@ -1,10 +1,18 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { InvoiceStatus } from '../common/types';
+import { InvoiceStatus, PaginatedResult, paginate } from '../common/types';
 import { Invoice } from '../invoice/entities/invoice.entity';
 import { InvoiceService } from '../invoice/invoice.service';
 import { MarketplaceService } from '../marketplace/marketplace.service';
-import { CreateListingDto } from './dto/secondary-market.dto';
+import { BrowseListingsDto, CreateListingDto } from './dto/secondary-market.dto';
 import { ListingStatus, PositionListing } from './entities/position-listing.entity';
+
+export interface ListingView extends PositionListing {
+  /** Principal plus yield the buyer should receive when the invoice is repaid. */
+  expectedPayout: number;
+  /** Buyer return on the ask price, in %. Negative when priced above the payout. */
+  yieldPercent: number;
+  invoice: Invoice;
+}
 
 @Injectable()
 export class SecondaryMarketService {
@@ -39,10 +47,39 @@ export class SecondaryMarketService {
     return listing;
   }
 
-  findOne(id: string): PositionListing {
+  /** Open listings that can still be bought, newest first by default. */
+  browse(filters: BrowseListingsDto): PaginatedResult<ListingView> {
+    const { invoiceId, riskTier, maxPrice, minYield, sortBy = 'createdAt', sortOrder = 'desc' } = filters;
+    const direction = sortOrder === 'asc' ? 1 : -1;
+
+    const results = [...this.listings.values()]
+      .filter((l) => l.status === ListingStatus.OPEN)
+      .map((l) => this.toView(l))
+      .filter((l) => this.isTradable(l.invoice))
+      .filter((l) => !invoiceId || l.invoiceId === invoiceId)
+      .filter((l) => !riskTier || l.invoice.riskTier === riskTier)
+      .filter((l) => maxPrice == null || l.askPrice <= maxPrice)
+      .filter((l) => minYield == null || l.yieldPercent >= minYield)
+      .sort((a, b) => direction * (Number(a[sortBy]) - Number(b[sortBy])));
+
+    return paginate(results, filters.page ?? 1, filters.limit ?? 20);
+  }
+
+  getListing(id: string): ListingView {
+    return this.toView(this.findOne(id));
+  }
+
+  private findOne(id: string): PositionListing {
     const listing = this.listings.get(id);
     if (!listing) throw new NotFoundException(`Listing with id "${id}" was not found`);
     return listing;
+  }
+
+  private toView(listing: PositionListing): ListingView {
+    const invoice = this.invoiceService.findOne(listing.invoiceId);
+    const expectedPayout = listing.principal * (1 + invoice.discountRate / 100);
+    const yieldPercent = ((expectedPayout - listing.askPrice) / listing.askPrice) * 100;
+    return { ...listing, expectedPayout, yieldPercent, invoice };
   }
 
   /** Principal held minus what is already on offer, so nothing is sold twice. */
