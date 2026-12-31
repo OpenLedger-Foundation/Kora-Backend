@@ -39,7 +39,7 @@ export class MarketplaceService {
   }
 
   fund(walletAddress: string, dto: FundInvoiceDto): Invoice {
-    const updated = this.invoiceService.updateFunding(dto.invoiceId, dto.amount);
+    const updated = this.invoiceService.updateFunding(dto.invoiceId, dto.amount, walletAddress);
     if (!positions.has(walletAddress)) positions.set(walletAddress, new Map());
     const wallet = positions.get(walletAddress)!;
     wallet.set(dto.invoiceId, (wallet.get(dto.invoiceId) ?? 0) + dto.amount);

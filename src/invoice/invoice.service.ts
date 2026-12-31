@@ -125,8 +125,9 @@ export class InvoiceService {
     return invoice;
   }
 
-  updateFunding(id: string, amount: number): Invoice {
+  updateFunding(id: string, amount: number, investorWallet?: string): Invoice {
     const invoice = this.findOne(id);
+    const fundedBefore = invoice.amountFunded;
     invoice.amountFunded = Math.min(invoice.amountFunded + amount, invoice.financingAmount);
     invoice.status =
       invoice.amountFunded >= invoice.financingAmount
@@ -134,6 +135,11 @@ export class InvoiceService {
         : InvoiceStatus.PARTIALLY_FUNDED;
     invoice.updatedAt = new Date();
     store.set(id, invoice);
+    // Funding is capped at the financing amount, so report what was actually credited
+    const credited = invoice.amountFunded - fundedBefore;
+    if (credited > 0) {
+      this.emit(InvoiceEventType.FUNDED, invoice, { amount: credited, investorWallet });
+    }
     return invoice;
   }
 
