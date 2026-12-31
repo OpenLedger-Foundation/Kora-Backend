@@ -1,9 +1,15 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InvoiceStatus, PaginatedResult, paginate } from '../common/types';
 import { Invoice } from '../invoice/entities/invoice.entity';
 import { InvoiceService } from '../invoice/invoice.service';
 import { MarketplaceService } from '../marketplace/marketplace.service';
-import { BrowseListingsDto, CreateListingDto } from './dto/secondary-market.dto';
+import { BrowseListingsDto, BuyListingDto, CreateListingDto } from './dto/secondary-market.dto';
 import { ListingStatus, PositionListing } from './entities/position-listing.entity';
 
 export interface ListingView extends PositionListing {
@@ -67,6 +73,77 @@ export class SecondaryMarketService {
 
   getListing(id: string): ListingView {
     return this.toView(this.findOne(id));
+  }
+
+  cancel(id: string, wallet: string): PositionListing {
+    const listing = this.findOwn(id, wallet);
+    this.assertStatus(listing, ListingStatus.OPEN);
+    return this.update(listing, { status: ListingStatus.CANCELLED });
+  }
+
+  /**
+   * Reserve a listing after paying the seller. The position does not move until
+   * the seller confirms, because the payment is not checked on-chain here.
+   */
+  buy(id: string, buyerWallet: string, dto: BuyListingDto): PositionListing {
+    const listing = this.findOne(id);
+    if (listing.sellerWallet === buyerWallet) {
+      throw new BadRequestException('You cannot buy your own listing');
+    }
+    this.assertStatus(listing, ListingStatus.OPEN);
+    this.assertTradable(this.invoiceService.findOne(listing.invoiceId));
+
+    const settlementTxHash = dto.settlementTxHash.toLowerCase();
+    if ([...this.listings.values()].some((l) => l.settlementTxHash === settlementTxHash)) {
+      throw new ConflictException('This transaction already settles another listing');
+    }
+    return this.update(listing, {
+      status: ListingStatus.PENDING_SETTLEMENT,
+      buyerWallet,
+      settlementTxHash,
+    });
+  }
+
+  /** Seller confirms the payment arrived, which hands over the position. */
+  confirm(id: string, wallet: string): PositionListing {
+    const listing = this.findOwn(id, wallet);
+    this.assertStatus(listing, ListingStatus.PENDING_SETTLEMENT);
+    this.marketplaceService.transferPosition(
+      listing.sellerWallet,
+      listing.buyerWallet!,
+      listing.invoiceId,
+      listing.principal,
+    );
+    return this.update(listing, { status: ListingStatus.SOLD, soldAt: new Date() });
+  }
+
+  /** Seller did not receive the payment: put the listing back on the market. */
+  reject(id: string, wallet: string): PositionListing {
+    const listing = this.findOwn(id, wallet);
+    this.assertStatus(listing, ListingStatus.PENDING_SETTLEMENT);
+    return this.update(listing, {
+      status: ListingStatus.OPEN,
+      buyerWallet: undefined,
+      settlementTxHash: undefined,
+    });
+  }
+
+  private findOwn(id: string, wallet: string): PositionListing {
+    const listing = this.findOne(id);
+    if (listing.sellerWallet !== wallet) {
+      throw new ForbiddenException('Only the seller can do this');
+    }
+    return listing;
+  }
+
+  private assertStatus(listing: PositionListing, expected: ListingStatus): void {
+    if (listing.status !== expected) {
+      throw new ConflictException(`Listing is ${listing.status}, expected ${expected}`);
+    }
+  }
+
+  private update(listing: PositionListing, changes: Partial<PositionListing>): PositionListing {
+    return Object.assign(listing, changes, { updatedAt: new Date() });
   }
 
   private findOne(id: string): PositionListing {
