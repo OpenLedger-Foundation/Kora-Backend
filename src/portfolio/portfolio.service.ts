@@ -1,9 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { InvoiceStatus } from '../common/types';
 import { MarketplaceService } from '../marketplace/marketplace.service';
-import { Holding, HoldingState } from './portfolio.types';
+import { Holding, HoldingState, PortfolioSummary } from './portfolio.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+function sum<T>(items: T[], value: (item: T) => number): number {
+  return items.reduce((total, item) => total + value(item), 0);
+}
+
+function percent(part: number, whole: number): number {
+  return whole > 0 ? (part / whole) * 100 : 0;
+}
 
 @Injectable()
 export class PortfolioService {
@@ -25,6 +33,34 @@ export class PortfolioService {
       dueDate: invoice.dueDate,
       daysUntilDue: Math.ceil((new Date(invoice.dueDate).getTime() - Date.now()) / DAY_MS),
     }));
+  }
+
+  getSummary(wallet: string): PortfolioSummary {
+    const holdings = this.getHoldings(wallet);
+    const inState = (state: HoldingState) => holdings.filter((h) => h.state === state);
+    const [active, repaid, defaulted] = [
+      inState(HoldingState.ACTIVE),
+      inState(HoldingState.REPAID),
+      inState(HoldingState.DEFAULTED),
+    ];
+    const activePrincipal = sum(active, (h) => h.principal);
+    const repaidPrincipal = sum(repaid, (h) => h.principal);
+    const defaultedPrincipal = sum(defaulted, (h) => h.principal);
+
+    return {
+      holdings: holdings.length,
+      totalPrincipal: activePrincipal + repaidPrincipal + defaultedPrincipal,
+      activePrincipal,
+      repaidPrincipal,
+      defaultedPrincipal,
+      expectedYield: sum(active, (h) => h.expectedYield),
+      earnedYield: sum(repaid, (h) => h.expectedYield),
+      averageRate: activePrincipal
+        ? sum(active, (h) => h.principal * h.discountRate) / activePrincipal
+        : 0,
+      defaultRate: percent(defaultedPrincipal, repaidPrincipal + defaultedPrincipal),
+      overdue: active.filter((h) => h.daysUntilDue < 0).length,
+    };
   }
 
   private toState(status: InvoiceStatus): HoldingState {

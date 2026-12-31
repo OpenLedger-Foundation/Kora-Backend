@@ -23,3 +23,21 @@ export interface Holding {
   /** Whole days until the due date, negative once overdue. */
   daysUntilDue: number;
 }
+
+export interface PortfolioSummary {
+  holdings: number;
+  totalPrincipal: number;
+  activePrincipal: number;
+  repaidPrincipal: number;
+  defaultedPrincipal: number;
+  /** Yield still to come from active holdings. */
+  expectedYield: number;
+  /** Yield from repaid holdings. */
+  earnedYield: number;
+  /** Average rate of active holdings, weighted by principal, in %. */
+  averageRate: number;
+  /** Share of settled principal that defaulted, in %. */
+  defaultRate: number;
+  /** Active holdings past their due date. */
+  overdue: number;
+}
