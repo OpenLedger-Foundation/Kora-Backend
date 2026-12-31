@@ -60,6 +60,13 @@ export class MarketplaceService {
     return positions.get(walletAddress)?.get(invoiceId) ?? 0;
   }
 
+  /** Wallets currently holding a position in an invoice. */
+  getInvestors(invoiceId: string): string[] {
+    return [...positions.entries()]
+      .filter(([, invoices]) => invoices.has(invoiceId))
+      .map(([wallet]) => wallet);
+  }
+
   /** Move principal in an invoice from one wallet to another. */
   transferPosition(from: string, to: string, invoiceId: string, amount: number): void {
     const held = this.getPositionAmount(from, invoiceId);
