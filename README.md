@@ -292,6 +292,8 @@ For a static reference, see **[docs/API.md](docs/API.md)**.
 | `GET` | `/api/v1/invoices/search` | — | Search invoices by keyword/status/risk |
 | `GET` | `/api/v1/invoices/my` | JWT | My invoices (SME) |
 | `GET` | `/api/v1/invoices/:id` | — | Invoice detail |
+| `GET` | `/api/v1/invoices/:id/history` | — | Everything that happened to an invoice |
+| `GET` | `/api/v1/invoices/:id/history/milestones` | — | When each lifecycle stage was reached |
 | `POST` | `/api/v1/invoices` | JWT | Create invoice |
 | `PATCH` | `/api/v1/invoices/:id` | JWT | Update invoice (owner) |
 | `POST` | `/api/v1/invoices/mint` | JWT | Record successful mint |
@@ -328,6 +330,18 @@ For a static reference, see **[docs/API.md](docs/API.md)**.
 | `POST` | `/api/v1/watchlist` | JWT | Watch an invoice |
 | `PATCH` | `/api/v1/watchlist/:invoiceId` | JWT | Edit the private note |
 | `DELETE` | `/api/v1/watchlist/:invoiceId` | JWT | Stop watching an invoice |
+| `GET` | `/api/v1/notifications` | JWT | My notifications |
+| `GET` | `/api/v1/notifications/unread-count` | JWT | Number of unread notifications |
+| `PATCH` | `/api/v1/notifications/:id/read` | JWT | Mark as read |
+| `POST` | `/api/v1/notifications/read-all` | JWT | Mark all as read |
+| `DELETE` | `/api/v1/notifications/:id` | JWT | Delete a notification |
+| `GET` | `/api/v1/notifications/preferences` | JWT | My muted types |
+| `PUT` | `/api/v1/notifications/preferences` | JWT | Replace my muted types |
+| `GET` | `/api/v1/portfolio` | JWT | Totals, yield and default rate |
+| `GET` | `/api/v1/portfolio/holdings` | JWT | My holdings |
+| `GET` | `/api/v1/portfolio/holdings/export` | JWT | My holdings as CSV |
+| `GET` | `/api/v1/portfolio/allocation` | JWT | Exposure and concentration warnings |
+| `GET` | `/api/v1/portfolio/maturities` | JWT | Expected payouts by month |
 | `GET` | `/api/v1/health` | — | Liveness probe |
 | `GET` | `/api/v1/health/ready` | — | Readiness probe |
 

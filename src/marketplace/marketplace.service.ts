@@ -39,7 +39,7 @@ export class MarketplaceService {
   }
 
   fund(walletAddress: string, dto: FundInvoiceDto): Invoice {
-    const updated = this.invoiceService.updateFunding(dto.invoiceId, dto.amount);
+    const updated = this.invoiceService.updateFunding(dto.invoiceId, dto.amount, walletAddress);
     if (!positions.has(walletAddress)) positions.set(walletAddress, new Map());
     const wallet = positions.get(walletAddress)!;
     wallet.set(dto.invoiceId, (wallet.get(dto.invoiceId) ?? 0) + dto.amount);
@@ -58,6 +58,13 @@ export class MarketplaceService {
   /** Principal a wallet holds in one invoice. */
   getPositionAmount(walletAddress: string, invoiceId: string): number {
     return positions.get(walletAddress)?.get(invoiceId) ?? 0;
+  }
+
+  /** Wallets currently holding a position in an invoice. */
+  getInvestors(invoiceId: string): string[] {
+    return [...positions.entries()]
+      .filter(([, invoices]) => invoices.has(invoiceId))
+      .map(([wallet]) => wallet);
   }
 
   /** Move principal in an invoice from one wallet to another. */

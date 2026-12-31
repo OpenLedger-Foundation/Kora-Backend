@@ -519,3 +519,183 @@ Each item contains the `invoice` plus live values:
 ### DELETE /watchlist/:invoiceId
 
 Returns `204`.
+
+---
+
+## Invoice History
+
+Public. Investor wallets are never included.
+
+### GET /invoices/:id/history
+
+**Query params:**
+- `type`: `created | updated | listed | funded | repaid | defaulted`
+- `from`, `to`: ISO 8601 dates
+- `sortOrder`: `asc | desc` (default `asc`, oldest first)
+- `page`, `limit` (max 100)
+
+Each entry:
+```json
+{
+  "id": "uuid",
+  "type": "funded",
+  "status": "partially_funded",
+  "amount": 5000,
+  "occurredAt": "2026-01-01T00:00:00.000Z"
+}
+```
+
+`amount` is present on `funded` entries and is the USDC credited. `changedFields` is present on `updated` entries.
+
+---
+
+### GET /invoices/:id/history/milestones
+
+```json
+{
+  "invoiceId": "uuid",
+  "status": "fully_funded",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "listedAt": "2026-01-02T00:00:00.000Z",
+  "firstFundedAt": "2026-01-03T00:00:00.000Z",
+  "fullyFundedAt": "2026-01-05T00:00:00.000Z",
+  "settledAt": null,
+  "fundingCount": 4,
+  "daysToFund": 3
+}
+```
+
+`settledAt` is when the invoice was repaid or defaulted. Stages not reached yet are `null`.
+
+---
+
+## Notifications
+
+**Auth:** Required for every endpoint. Each wallet keeps its latest 500 notifications.
+
+| Type | Sent to | When |
+|---|---|---|
+| `invoice_funded` | Issuer | An investor funds the invoice |
+| `invoice_fully_funded` | Issuer and investors | Funding is complete |
+| `invoice_repaid` | Investors | The invoice is repaid |
+| `invoice_defaulted` | Issuer and investors | The invoice is marked as defaulted |
+| `sale_payment_reported` | Seller | A buyer reports paying for a listing |
+| `sale_confirmed` | Buyer | The seller confirms the payment |
+| `sale_rejected` | Buyer | The seller reports the payment did not arrive |
+
+### GET /notifications
+
+**Query params:** `type`, `unread` (`true` for only unread), `page`, `limit` (max 100). Newest first.
+
+```json
+{
+  "id": "uuid",
+  "type": "invoice_funded",
+  "message": "Invoice INV-001 received 5000 USDC",
+  "invoiceId": "uuid",
+  "readAt": null,
+  "createdAt": "2026-01-01T00:00:00.000Z"
+}
+```
+
+Sale notifications also include `listingId`.
+
+---
+
+### GET /notifications/unread-count
+
+**Response:** `{ "unread": 3 }`
+
+---
+
+### PATCH /notifications/:id/read
+
+Marks one notification as read.
+
+---
+
+### POST /notifications/read-all
+
+**Response:** `{ "updated": 3 }`
+
+---
+
+### DELETE /notifications/:id
+
+Returns `204`.
+
+---
+
+### GET /notifications/preferences, PUT /notifications/preferences
+
+**Body and response:** `{ "mutedTypes": ["invoice_funded"] }`. Muted types are not stored at all, so unmuting does not bring back missed ones.
+
+---
+
+## Portfolio
+
+**Auth:** Required for every endpoint. Covers the positions the wallet holds now.
+
+Amounts are based on invoice principal, not on the price paid. For positions bought on the secondary market, the buyer's actual return depends on the ask price, and gains or losses from selling a position are not included.
+
+### GET /portfolio
+
+```json
+{
+  "holdings": 4,
+  "totalPrincipal": 800,
+  "activePrincipal": 400,
+  "repaidPrincipal": 300,
+  "defaultedPrincipal": 100,
+  "expectedYield": 36,
+  "earnedYield": 30,
+  "averageRate": 9,
+  "defaultRate": 25,
+  "overdue": 1
+}
+```
+
+- `averageRate`: rate of active holdings weighted by principal, in %
+- `defaultRate`: share of settled principal that defaulted, in %
+- `overdue`: active holdings past their due date
+
+---
+
+### GET /portfolio/holdings
+
+Every holding with its `state` (`active | repaid | defaulted`), principal, rate, expected yield and due date.
+
+---
+
+### GET /portfolio/holdings/export
+
+The same holdings as a CSV download.
+
+---
+
+### GET /portfolio/allocation
+
+Spread of active principal. `byCategory` and `byJurisdiction` have the same shape as `byRiskTier`.
+
+```json
+{
+  "byRiskTier": [{ "name": "low", "principal": 300, "percent": 75 }],
+  "byCategory": [],
+  "byJurisdiction": [],
+  "warnings": [{ "kind": "invoice", "name": "uuid", "percent": 75, "threshold": 25 }]
+}
+```
+
+Warnings appear when one invoice exceeds 25% of active principal, or one jurisdiction exceeds 50%.
+
+---
+
+### GET /portfolio/maturities
+
+Expected payouts of active holdings by due month (UTC), soonest first.
+
+```json
+[{ "month": "2026-04", "holdings": 2, "principal": 300, "expectedPayout": 330 }]
+```
+
+`month` is `unknown` for invoices whose due date cannot be parsed.
