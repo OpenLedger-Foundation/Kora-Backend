@@ -37,6 +37,7 @@ async function bootstrap() {
     .addTag('analytics', 'Portfolio and protocol analytics')
     .addTag('kyc', 'KYC / KYB verification')
     .addTag('secondary-market', 'Trading of funded positions between investors')
+    .addTag('watchlist', 'Invoices an investor is following')
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document);
