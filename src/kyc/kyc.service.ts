@@ -1,5 +1,5 @@
-import { ConflictException, Injectable } from '@nestjs/common';
-import { StartKycDto } from './dto/kyc.dto';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { KycWebhookDto, StartKycDto } from './dto/kyc.dto';
 import { KycRecord, KycStatus } from './entities/kyc-record.entity';
 
 export interface KycStatusView {
@@ -8,11 +8,18 @@ export interface KycStatusView {
   record: KycRecord | null;
 }
 
+export interface KycWebhookResult {
+  /** False when the event was a repeat or older than one already applied. */
+  applied: boolean;
+  status: KycStatus;
+}
+
 @Injectable()
 export class KycService {
   // In-memory stores — replace with DB in production
   private readonly recordsByWallet = new Map<string, KycRecord>();
   private readonly walletByReference = new Map<string, string>();
+  private readonly processedEvents = new Set<string>();
 
   /**
    * Open a verification for a wallet. Calling it again while one is pending
@@ -58,6 +65,32 @@ export class KycService {
 
   isVerified(walletAddress: string): boolean {
     return this.getStatus(walletAddress).status === KycStatus.APPROVED;
+  }
+
+  /**
+   * Apply a provider decision. Providers retry and can deliver out of order,
+   * so repeated and stale events are acknowledged without changing anything.
+   */
+  handleWebhook(dto: KycWebhookDto): KycWebhookResult {
+    const wallet = this.walletByReference.get(dto.referenceId);
+    const record = wallet ? this.recordsByWallet.get(wallet) : undefined;
+    if (!record) {
+      throw new NotFoundException(`No verification found for reference "${dto.referenceId}"`);
+    }
+
+    const occurredAt = new Date(dto.occurredAt);
+    const isRepeat = this.processedEvents.has(dto.eventId);
+    const isStale = record.lastEventAt != null && occurredAt < record.lastEventAt;
+    this.processedEvents.add(dto.eventId);
+    if (isRepeat || isStale) return { applied: false, status: this.effectiveStatus(record) };
+
+    record.status = dto.status;
+    record.reason = dto.status === KycStatus.REJECTED ? dto.reason : undefined;
+    record.expiresAt =
+      dto.status === KycStatus.APPROVED && dto.expiresAt ? new Date(dto.expiresAt) : undefined;
+    record.lastEventAt = occurredAt;
+    record.updatedAt = new Date();
+    return { applied: true, status: this.effectiveStatus(record) };
   }
 
   /** An approval past its expiry date reads as EXPIRED. */
