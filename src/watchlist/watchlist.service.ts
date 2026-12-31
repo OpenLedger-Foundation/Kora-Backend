@@ -1,8 +1,9 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InvoiceNotFoundException } from '../common/exceptions/invoice-not-found.exception';
+import { PaginatedResult, paginate } from '../common/types';
 import { Invoice } from '../invoice/entities/invoice.entity';
 import { InvoiceService } from '../invoice/invoice.service';
-import { AddToWatchlistDto } from './dto/watchlist.dto';
+import { AddToWatchlistDto, FilterWatchlistDto, WatchlistSortField } from './dto/watchlist.dto';
 import { WatchlistEntry } from './entities/watchlist-entry.entity';
 
 export const MAX_WATCHLIST_SIZE = 200;
@@ -53,7 +54,23 @@ export class WatchlistService {
     this.watchlists.get(wallet)!.delete(invoiceId);
   }
 
-  list(wallet: string): WatchlistItem[] {
+  list(wallet: string, filters: FilterWatchlistDto = {}): PaginatedResult<WatchlistItem> {
+    const { status, riskTier, sortBy = 'addedAt', sortOrder = 'desc' } = filters;
+    const direction = sortOrder === 'asc' ? 1 : -1;
+
+    const items = this.getItems(wallet)
+      .filter((i) => !status || i.invoice.status === status)
+      .filter((i) => !riskTier || i.invoice.riskTier === riskTier)
+      .sort((a, b) => direction * (this.sortValue(a, sortBy) - this.sortValue(b, sortBy)));
+
+    return paginate(items, filters.page ?? 1, filters.limit ?? 20);
+  }
+
+  private sortValue(item: WatchlistItem, field: WatchlistSortField): number {
+    return field === 'discountRate' ? item.invoice.discountRate : Number(item[field]);
+  }
+
+  private getItems(wallet: string): WatchlistItem[] {
     const items: WatchlistItem[] = [];
     for (const entry of this.watchlists.get(wallet)?.values() ?? []) {
       const invoice = this.findInvoice(entry.invoiceId);
