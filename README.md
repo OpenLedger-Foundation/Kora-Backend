@@ -268,7 +268,7 @@ See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** for full Docker and PM2 guides.
 | `PINATA_JWT` | **Yes** (for uploads) | — | Pinata API JWT |
 | `PINATA_GATEWAY` | No | Pinata gateway | Public IPFS gateway URL |
 | `KYC_WEBHOOK_SECRET` | **Yes** (for KYC webhooks) | — | Shared secret for webhook signatures |
-| `KYC_REQUIRED` | No | `false` | Require verified wallets to create and fund invoices |
+| `KYC_REQUIRED` | No | `false` | Require verified wallets to create and fund invoices and trade positions |
 | `CORS_ORIGINS` | No | `http://localhost:3000` | Comma-separated allowed origins |
 | `THROTTLE_TTL` | No | `60` | Rate-limit window in seconds |
 | `THROTTLE_LIMIT` | No | `100` | Max requests per window |
@@ -315,6 +315,14 @@ For a static reference, see **[docs/API.md](docs/API.md)**.
 | `POST` | `/api/v1/kyc/start` | JWT | Start KYC/KYB verification |
 | `GET` | `/api/v1/kyc/status` | JWT | My verification status |
 | `POST` | `/api/v1/kyc/webhook` | HMAC | Provider decision webhook |
+| `GET` | `/api/v1/secondary-market/listings` | — | Browse positions for sale |
+| `GET` | `/api/v1/secondary-market/listings/my` | JWT | My listings and purchases |
+| `GET` | `/api/v1/secondary-market/listings/:id` | — | Listing detail |
+| `POST` | `/api/v1/secondary-market/listings` | JWT | Offer a position for sale |
+| `DELETE` | `/api/v1/secondary-market/listings/:id` | JWT | Cancel an open listing (seller) |
+| `POST` | `/api/v1/secondary-market/listings/:id/buy` | JWT | Buy by reporting the payment |
+| `POST` | `/api/v1/secondary-market/listings/:id/confirm` | JWT | Confirm payment (seller) |
+| `POST` | `/api/v1/secondary-market/listings/:id/reject` | JWT | Report missing payment (seller) |
 | `GET` | `/api/v1/health` | — | Liveness probe |
 | `GET` | `/api/v1/health/ready` | — | Readiness probe |
 

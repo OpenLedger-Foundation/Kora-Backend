@@ -11,6 +11,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Added
 - **KYC module** — start verification, read status, and receive HMAC-signed provider webhooks
+- **Secondary market module** — investors can sell funded positions to each other, with seller-confirmed settlement
 - `KYC_REQUIRED` — optionally require verified wallets to create and fund invoices
 - `GET /api/v1/health` — liveness probe returning uptime and server version
 - `GET /api/v1/health/ready` — readiness probe with per-service dependency status

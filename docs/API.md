@@ -333,7 +333,7 @@ Risk tier distribution of invoices.
 ## KYC / KYB
 
 Identity documents stay with the provider. Kora stores only the outcome.
-When `KYC_REQUIRED=true`, creating or funding an invoice returns `403` until the wallet is approved.
+When `KYC_REQUIRED=true`, creating or funding an invoice, or trading a position, returns `403` until the wallet is approved.
 
 ### POST /kyc/start
 
@@ -377,3 +377,82 @@ Called by the provider, not by clients. Requires `KYC_WEBHOOK_SECRET` to be set.
 `status` is `pending | approved | rejected`. `reason` and `expiresAt` are optional.
 
 **Response:** `{ "applied": true, "status": "approved" }`. Repeated or out-of-order events return `applied: false`.
+
+---
+
+## Secondary Market
+
+Investors can sell part or all of a funded position before the invoice is repaid.
+
+```
+open ── buy ──► pending_settlement ── confirm ──► sold
+ │ ▲                    │
+ │ └────── reject ──────┘
+ └── cancel ──► cancelled
+```
+
+The payment is **not verified on-chain**. The buyer pays the seller, reports the transaction hash, and the position moves only once the seller confirms. Only invoices that are `partially_funded` or `fully_funded` can be traded. With `KYC_REQUIRED=true`, listing and buying need a verified wallet.
+
+### GET /secondary-market/listings
+
+Browse open listings. No auth required.
+
+**Query params:**
+- `invoiceId`, `riskTier`
+- `maxPrice`: highest ask price in USDC
+- `minYield`: lowest buyer yield in %
+- `sortBy`: `askPrice | principal | yieldPercent | createdAt` (default `createdAt`)
+- `sortOrder`: `asc | desc` (default `desc`)
+- `page`, `limit` (max 100)
+
+Each listing includes `expectedPayout` (principal plus yield), `yieldPercent` (buyer return on the ask price) and the `invoice`.
+
+---
+
+### GET /secondary-market/listings/:id
+
+A single listing in any status.
+
+---
+
+### GET /secondary-market/listings/my
+
+**Auth:** Required. Returns `{ "selling": [...], "buying": [...] }`.
+
+---
+
+### POST /secondary-market/listings
+
+**Auth:** Required. `principal` cannot exceed the position minus what is already on offer.
+
+```json
+{ "invoiceId": "uuid", "principal": 1000, "askPrice": 950 }
+```
+
+---
+
+### POST /secondary-market/listings/:id/buy
+
+**Auth:** Required. Reserves the listing. A transaction hash can settle only one listing.
+
+```json
+{ "settlementTxHash": "64 hex characters" }
+```
+
+---
+
+### POST /secondary-market/listings/:id/confirm
+
+**Auth:** Required, seller only. Transfers the position to the buyer.
+
+---
+
+### POST /secondary-market/listings/:id/reject
+
+**Auth:** Required, seller only. Reopens the listing when the payment did not arrive.
+
+---
+
+### DELETE /secondary-market/listings/:id
+
+**Auth:** Required, seller only. Cancels an open listing.
