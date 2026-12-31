@@ -519,3 +519,50 @@ Each item contains the `invoice` plus live values:
 ### DELETE /watchlist/:invoiceId
 
 Returns `204`.
+
+---
+
+## Invoice History
+
+Public. Investor wallets are never included.
+
+### GET /invoices/:id/history
+
+**Query params:**
+- `type`: `created | updated | listed | funded | repaid | defaulted`
+- `from`, `to`: ISO 8601 dates
+- `sortOrder`: `asc | desc` (default `asc`, oldest first)
+- `page`, `limit` (max 100)
+
+Each entry:
+```json
+{
+  "id": "uuid",
+  "type": "funded",
+  "status": "partially_funded",
+  "amount": 5000,
+  "occurredAt": "2026-01-01T00:00:00.000Z"
+}
+```
+
+`amount` is present on `funded` entries and is the USDC credited. `changedFields` is present on `updated` entries.
+
+---
+
+### GET /invoices/:id/history/milestones
+
+```json
+{
+  "invoiceId": "uuid",
+  "status": "fully_funded",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "listedAt": "2026-01-02T00:00:00.000Z",
+  "firstFundedAt": "2026-01-03T00:00:00.000Z",
+  "fullyFundedAt": "2026-01-05T00:00:00.000Z",
+  "settledAt": null,
+  "fundingCount": 4,
+  "daysToFund": 3
+}
+```
+
+`settledAt` is when the invoice was repaid or defaulted. Stages not reached yet are `null`.

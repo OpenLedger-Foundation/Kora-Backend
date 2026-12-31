@@ -292,6 +292,8 @@ For a static reference, see **[docs/API.md](docs/API.md)**.
 | `GET` | `/api/v1/invoices/search` | — | Search invoices by keyword/status/risk |
 | `GET` | `/api/v1/invoices/my` | JWT | My invoices (SME) |
 | `GET` | `/api/v1/invoices/:id` | — | Invoice detail |
+| `GET` | `/api/v1/invoices/:id/history` | — | Everything that happened to an invoice |
+| `GET` | `/api/v1/invoices/:id/history/milestones` | — | When each lifecycle stage was reached |
 | `POST` | `/api/v1/invoices` | JWT | Create invoice |
 | `PATCH` | `/api/v1/invoices/:id` | JWT | Update invoice (owner) |
 | `POST` | `/api/v1/invoices/mint` | JWT | Record successful mint |

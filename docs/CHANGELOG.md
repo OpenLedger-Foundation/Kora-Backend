@@ -10,6 +10,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ## [Unreleased]
 
 ### Added
+- **Invoice history module** — public timeline and lifecycle milestones for every invoice
+- `InvoiceEvents` — in-process events other modules can subscribe to
 - **KYC module** — start verification, read status, and receive HMAC-signed provider webhooks
 - **Secondary market module** — investors can sell funded positions to each other, with seller-confirmed settlement
 - **Watchlist module** — investors can follow invoices, with notes, live funding progress and a summary
