@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InvoiceStatus } from '../common/types';
 import { MarketplaceService } from '../marketplace/marketplace.service';
-import { Holding, HoldingState, PortfolioSummary } from './portfolio.types';
+import { AllocationSlice, Holding, HoldingState, PortfolioAllocation, PortfolioSummary } from './portfolio.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -61,6 +61,31 @@ export class PortfolioService {
       defaultRate: percent(defaultedPrincipal, repaidPrincipal + defaultedPrincipal),
       overdue: active.filter((h) => h.daysUntilDue < 0).length,
     };
+  }
+
+  getAllocation(wallet: string): PortfolioAllocation {
+    const active = this.getActiveHoldings(wallet);
+    return {
+      byRiskTier: this.slice(active, (h) => h.riskTier),
+      byCategory: this.slice(active, (h) => h.category),
+      byJurisdiction: this.slice(active, (h) => h.jurisdiction),
+    };
+  }
+
+  private getActiveHoldings(wallet: string): Holding[] {
+    return this.getHoldings(wallet).filter((h) => h.state === HoldingState.ACTIVE);
+  }
+
+  private slice(holdings: Holding[], nameOf: (holding: Holding) => string): AllocationSlice[] {
+    const total = sum(holdings, (h) => h.principal);
+    const totals = new Map<string, number>();
+    for (const holding of holdings) {
+      const name = nameOf(holding);
+      totals.set(name, (totals.get(name) ?? 0) + holding.principal);
+    }
+    return [...totals.entries()]
+      .map(([name, principal]) => ({ name, principal, percent: percent(principal, total) }))
+      .sort((a, b) => b.principal - a.principal);
   }
 
   private toState(status: InvoiceStatus): HoldingState {

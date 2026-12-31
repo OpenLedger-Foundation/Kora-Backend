@@ -41,3 +41,17 @@ export interface PortfolioSummary {
   /** Active holdings past their due date. */
   overdue: number;
 }
+
+export interface AllocationSlice {
+  name: string;
+  principal: number;
+  /** Share of active principal, in %. */
+  percent: number;
+}
+
+/** How active principal is spread, largest slice first. */
+export interface PortfolioAllocation {
+  byRiskTier: AllocationSlice[];
+  byCategory: AllocationSlice[];
+  byJurisdiction: AllocationSlice[];
+}
