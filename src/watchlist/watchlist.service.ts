@@ -1,9 +1,22 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { InvoiceNotFoundException } from '../common/exceptions/invoice-not-found.exception';
+import { Invoice } from '../invoice/entities/invoice.entity';
 import { InvoiceService } from '../invoice/invoice.service';
 import { AddToWatchlistDto } from './dto/watchlist.dto';
 import { WatchlistEntry } from './entities/watchlist-entry.entity';
 
 export const MAX_WATCHLIST_SIZE = 200;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface WatchlistItem extends WatchlistEntry {
+  invoice: Invoice;
+  /** USDC still needed to fully fund the invoice. */
+  remainingAmount: number;
+  percentFunded: number;
+  /** Whole days until the due date, negative once overdue. */
+  daysUntilDue: number;
+  statusChanged: boolean;
+}
 
 @Injectable()
 export class WatchlistService {
@@ -38,6 +51,36 @@ export class WatchlistService {
   remove(wallet: string, invoiceId: string): void {
     this.findEntry(wallet, invoiceId);
     this.watchlists.get(wallet)!.delete(invoiceId);
+  }
+
+  list(wallet: string): WatchlistItem[] {
+    const items: WatchlistItem[] = [];
+    for (const entry of this.watchlists.get(wallet)?.values() ?? []) {
+      const invoice = this.findInvoice(entry.invoiceId);
+      if (invoice) items.push(this.toItem(entry, invoice));
+    }
+    return items;
+  }
+
+  /** Issuers can delete pending invoices, so a watched one may be gone. */
+  private findInvoice(id: string): Invoice | null {
+    try {
+      return this.invoiceService.findOne(id);
+    } catch (error) {
+      if (error instanceof InvoiceNotFoundException) return null;
+      throw error;
+    }
+  }
+
+  private toItem(entry: WatchlistEntry, invoice: Invoice): WatchlistItem {
+    return {
+      ...entry,
+      invoice,
+      remainingAmount: invoice.financingAmount - invoice.amountFunded,
+      percentFunded: (invoice.amountFunded / invoice.financingAmount) * 100,
+      daysUntilDue: Math.ceil((new Date(invoice.dueDate).getTime() - Date.now()) / DAY_MS),
+      statusChanged: invoice.status !== entry.statusWhenAdded,
+    };
   }
 
   private findEntry(wallet: string, invoiceId: string): WatchlistEntry {
