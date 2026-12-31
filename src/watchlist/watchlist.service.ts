@@ -54,6 +54,13 @@ export class WatchlistService {
     this.watchlists.get(wallet)!.delete(invoiceId);
   }
 
+  updateNote(wallet: string, invoiceId: string, note: string): WatchlistEntry {
+    const entry = this.findEntry(wallet, invoiceId);
+    entry.note = note || undefined;
+    entry.updatedAt = new Date();
+    return entry;
+  }
+
   list(wallet: string, filters: FilterWatchlistDto = {}): PaginatedResult<WatchlistItem> {
     const { status, riskTier, sortBy = 'addedAt', sortOrder = 'desc' } = filters;
     const direction = sortOrder === 'asc' ? 1 : -1;
