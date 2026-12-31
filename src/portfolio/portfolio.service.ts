@@ -6,6 +6,7 @@ import {
   ConcentrationWarning,
   Holding,
   HoldingState,
+  MaturityBucket,
   PortfolioAllocation,
   PortfolioSummary,
 } from './portfolio.types';
@@ -113,6 +114,22 @@ export class PortfolioService {
       ...over('invoice', MAX_INVOICE_PERCENT, (h) => h.invoiceId),
       ...over('jurisdiction', MAX_JURISDICTION_PERCENT, (h) => h.jurisdiction),
     ];
+  }
+
+  /** Expected payouts by due month, soonest first. Months without any are omitted. */
+  getMaturitySchedule(wallet: string): MaturityBucket[] {
+    const buckets = new Map<string, MaturityBucket>();
+    for (const holding of this.getActiveHoldings(wallet)) {
+      // Invoice validation accepts ISO 8601 forms Date cannot parse, such as 20260131
+      const due = new Date(holding.dueDate);
+      const month = isNaN(due.getTime()) ? 'unknown' : due.toISOString().slice(0, 7);
+      const bucket = buckets.get(month) ?? { month, holdings: 0, principal: 0, expectedPayout: 0 };
+      bucket.holdings++;
+      bucket.principal += holding.principal;
+      bucket.expectedPayout += holding.principal + holding.expectedYield;
+      buckets.set(month, bucket);
+    }
+    return [...buckets.values()].sort((a, b) => a.month.localeCompare(b.month));
   }
 
   private toState(status: InvoiceStatus): HoldingState {

@@ -63,3 +63,11 @@ export interface ConcentrationWarning {
   /** The share, in %, above which this warning appears. */
   threshold: number;
 }
+
+/** Active holdings falling due in one calendar month (UTC). */
+export interface MaturityBucket {
+  month: string; // YYYY-MM, or 'unknown' if the due date cannot be parsed
+  holdings: number;
+  principal: number;
+  expectedPayout: number;
+}
