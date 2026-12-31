@@ -75,6 +75,15 @@ export class SecondaryMarketService {
     return this.toView(this.findOne(id));
   }
 
+  /** Every listing the wallet is selling or buying, in any status, newest first. */
+  findByWallet(wallet: string): { selling: ListingView[]; buying: ListingView[] } {
+    const views = [...this.listings.values()].reverse().map((l) => this.toView(l));
+    return {
+      selling: views.filter((l) => l.sellerWallet === wallet),
+      buying: views.filter((l) => l.buyerWallet === wallet),
+    };
+  }
+
   cancel(id: string, wallet: string): PositionListing {
     const listing = this.findOwn(id, wallet);
     this.assertStatus(listing, ListingStatus.OPEN);

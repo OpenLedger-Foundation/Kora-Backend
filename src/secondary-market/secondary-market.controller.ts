@@ -19,6 +19,14 @@ export class SecondaryMarketController {
     return this.secondaryMarketService.browse(filters);
   }
 
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Get my listings and purchases' })
+  @Get('my')
+  myListings(@Request() req: AuthenticatedRequest) {
+    return this.secondaryMarketService.findByWallet(req.user.walletAddress);
+  }
+
   @ApiOperation({ summary: 'Get a listing by ID' })
   @Get(':id')
   findOne(@Param('id') id: string) {
