@@ -337,6 +337,11 @@ For a static reference, see **[docs/API.md](docs/API.md)**.
 | `DELETE` | `/api/v1/notifications/:id` | JWT | Delete a notification |
 | `GET` | `/api/v1/notifications/preferences` | JWT | My muted types |
 | `PUT` | `/api/v1/notifications/preferences` | JWT | Replace my muted types |
+| `GET` | `/api/v1/portfolio` | JWT | Totals, yield and default rate |
+| `GET` | `/api/v1/portfolio/holdings` | JWT | My holdings |
+| `GET` | `/api/v1/portfolio/holdings/export` | JWT | My holdings as CSV |
+| `GET` | `/api/v1/portfolio/allocation` | JWT | Exposure and concentration warnings |
+| `GET` | `/api/v1/portfolio/maturities` | JWT | Expected payouts by month |
 | `GET` | `/api/v1/health` | — | Liveness probe |
 | `GET` | `/api/v1/health/ready` | — | Readiness probe |
 

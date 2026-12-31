@@ -629,3 +629,73 @@ Returns `204`.
 ### GET /notifications/preferences, PUT /notifications/preferences
 
 **Body and response:** `{ "mutedTypes": ["invoice_funded"] }`. Muted types are not stored at all, so unmuting does not bring back missed ones.
+
+---
+
+## Portfolio
+
+**Auth:** Required for every endpoint. Covers the positions the wallet holds now.
+
+Amounts are based on invoice principal, not on the price paid. For positions bought on the secondary market, the buyer's actual return depends on the ask price, and gains or losses from selling a position are not included.
+
+### GET /portfolio
+
+```json
+{
+  "holdings": 4,
+  "totalPrincipal": 800,
+  "activePrincipal": 400,
+  "repaidPrincipal": 300,
+  "defaultedPrincipal": 100,
+  "expectedYield": 36,
+  "earnedYield": 30,
+  "averageRate": 9,
+  "defaultRate": 25,
+  "overdue": 1
+}
+```
+
+- `averageRate`: rate of active holdings weighted by principal, in %
+- `defaultRate`: share of settled principal that defaulted, in %
+- `overdue`: active holdings past their due date
+
+---
+
+### GET /portfolio/holdings
+
+Every holding with its `state` (`active | repaid | defaulted`), principal, rate, expected yield and due date.
+
+---
+
+### GET /portfolio/holdings/export
+
+The same holdings as a CSV download.
+
+---
+
+### GET /portfolio/allocation
+
+Spread of active principal. `byCategory` and `byJurisdiction` have the same shape as `byRiskTier`.
+
+```json
+{
+  "byRiskTier": [{ "name": "low", "principal": 300, "percent": 75 }],
+  "byCategory": [],
+  "byJurisdiction": [],
+  "warnings": [{ "kind": "invoice", "name": "uuid", "percent": 75, "threshold": 25 }]
+}
+```
+
+Warnings appear when one invoice exceeds 25% of active principal, or one jurisdiction exceeds 50%.
+
+---
+
+### GET /portfolio/maturities
+
+Expected payouts of active holdings by due month (UTC), soonest first.
+
+```json
+[{ "month": "2026-04", "holdings": 2, "principal": 300, "expectedPayout": 330 }]
+```
+
+`month` is `unknown` for invoices whose due date cannot be parsed.
