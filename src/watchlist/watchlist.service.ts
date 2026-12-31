@@ -1,12 +1,13 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InvoiceNotFoundException } from '../common/exceptions/invoice-not-found.exception';
-import { PaginatedResult, paginate } from '../common/types';
+import { InvoiceStatus, PaginatedResult, paginate } from '../common/types';
 import { Invoice } from '../invoice/entities/invoice.entity';
 import { InvoiceService } from '../invoice/invoice.service';
 import { AddToWatchlistDto, FilterWatchlistDto, WatchlistSortField } from './dto/watchlist.dto';
 import { WatchlistEntry } from './entities/watchlist-entry.entity';
 
 export const MAX_WATCHLIST_SIZE = 200;
+const DUE_SOON_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface WatchlistItem extends WatchlistEntry {
@@ -17,6 +18,17 @@ export interface WatchlistItem extends WatchlistEntry {
   /** Whole days until the due date, negative once overdue. */
   daysUntilDue: number;
   statusChanged: boolean;
+}
+
+export interface WatchlistSummary {
+  total: number;
+  /** Invoices that can still be funded, and the USDC they need. */
+  openForFunding: number;
+  remainingToFund: number;
+  averageDiscountRate: number;
+  /** Unsettled invoices due within the next 14 days. */
+  dueSoon: number;
+  statusChanged: number;
 }
 
 @Injectable()
@@ -71,6 +83,28 @@ export class WatchlistService {
       .sort((a, b) => direction * (this.sortValue(a, sortBy) - this.sortValue(b, sortBy)));
 
     return paginate(items, filters.page ?? 1, filters.limit ?? 20);
+  }
+
+  summary(wallet: string): WatchlistSummary {
+    const items = this.getItems(wallet);
+    const open = items.filter(({ invoice }) =>
+      [InvoiceStatus.LISTED, InvoiceStatus.PARTIALLY_FUNDED].includes(invoice.status),
+    );
+    const settled = [InvoiceStatus.REPAID, InvoiceStatus.DEFAULTED];
+
+    return {
+      total: items.length,
+      openForFunding: open.length,
+      remainingToFund: open.reduce((sum, i) => sum + i.remainingAmount, 0),
+      averageDiscountRate: items.length
+        ? items.reduce((sum, i) => sum + i.invoice.discountRate, 0) / items.length
+        : 0,
+      dueSoon: items.filter(
+        (i) =>
+          !settled.includes(i.invoice.status) && i.daysUntilDue >= 0 && i.daysUntilDue <= DUE_SOON_DAYS,
+      ).length,
+      statusChanged: items.filter((i) => i.statusChanged).length,
+    };
   }
 
   private sortValue(item: WatchlistItem, field: WatchlistSortField): number {
