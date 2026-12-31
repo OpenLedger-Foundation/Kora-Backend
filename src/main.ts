@@ -36,6 +36,7 @@ async function bootstrap() {
     .addTag('stellar', 'Stellar / Soroban contract interactions')
     .addTag('analytics', 'Portfolio and protocol analytics')
     .addTag('kyc', 'KYC / KYB verification')
+    .addTag('secondary-market', 'Trading of funded positions between investors')
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document);
