@@ -456,3 +456,66 @@ A single listing in any status.
 ### DELETE /secondary-market/listings/:id
 
 **Auth:** Required, seller only. Cancels an open listing.
+
+---
+
+## Watchlist
+
+**Auth:** Required for every endpoint. Each wallet has its own list of up to 200 invoices.
+
+### GET /watchlist
+
+**Query params:**
+- `status`, `riskTier`
+- `sortBy`: `addedAt | daysUntilDue | discountRate | percentFunded` (default `addedAt`)
+- `sortOrder`: `asc | desc` (default `desc`)
+- `page`, `limit` (max 100)
+
+Each item contains the `invoice` plus live values:
+```json
+{
+  "invoiceId": "uuid",
+  "note": "Check debtor history",
+  "statusWhenAdded": "listed",
+  "remainingAmount": 4500,
+  "percentFunded": 50,
+  "daysUntilDue": 60,
+  "statusChanged": true,
+  "invoice": { ...Invoice }
+}
+```
+
+---
+
+### GET /watchlist/summary
+
+```json
+{
+  "total": 12,
+  "openForFunding": 7,
+  "remainingToFund": 82000,
+  "averageDiscountRate": 9.5,
+  "dueSoon": 2,
+  "statusChanged": 3
+}
+```
+
+`dueSoon` counts unsettled invoices due within 14 days.
+
+---
+
+### POST /watchlist
+
+**Request body:** `{ "invoiceId": "uuid", "note": "optional" }`. Returns `409` if already watched.
+
+---
+
+### PATCH /watchlist/:invoiceId
+
+**Request body:** `{ "note": "new note" }`. An empty string clears the note.
+
+---
+
+### DELETE /watchlist/:invoiceId
+
+Returns `204`.

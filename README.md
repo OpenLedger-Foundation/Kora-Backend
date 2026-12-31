@@ -323,6 +323,11 @@ For a static reference, see **[docs/API.md](docs/API.md)**.
 | `POST` | `/api/v1/secondary-market/listings/:id/buy` | JWT | Buy by reporting the payment |
 | `POST` | `/api/v1/secondary-market/listings/:id/confirm` | JWT | Confirm payment (seller) |
 | `POST` | `/api/v1/secondary-market/listings/:id/reject` | JWT | Report missing payment (seller) |
+| `GET` | `/api/v1/watchlist` | JWT | My watched invoices |
+| `GET` | `/api/v1/watchlist/summary` | JWT | Totals across watched invoices |
+| `POST` | `/api/v1/watchlist` | JWT | Watch an invoice |
+| `PATCH` | `/api/v1/watchlist/:invoiceId` | JWT | Edit the private note |
+| `DELETE` | `/api/v1/watchlist/:invoiceId` | JWT | Stop watching an invoice |
 | `GET` | `/api/v1/health` | — | Liveness probe |
 | `GET` | `/api/v1/health/ready` | — | Readiness probe |
 
