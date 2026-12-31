@@ -121,6 +121,7 @@ export class InvoiceService {
     invoice.status = InvoiceStatus.LISTED;
     invoice.updatedAt = new Date();
     store.set(invoice.id, invoice);
+    this.emit(InvoiceEventType.LISTED, invoice);
     return invoice;
   }
 
@@ -155,6 +156,7 @@ export class InvoiceService {
     invoice.status = InvoiceStatus.REPAID;
     invoice.updatedAt = new Date();
     store.set(id, invoice);
+    this.emit(InvoiceEventType.REPAID, invoice);
     return invoice;
   }
 
@@ -170,6 +172,7 @@ export class InvoiceService {
     invoice.status = InvoiceStatus.DEFAULTED;
     invoice.updatedAt = new Date();
     store.set(id, invoice);
+    this.emit(InvoiceEventType.DEFAULTED, invoice);
     return invoice;
   }
 }
