@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { KycVerifiedGuard } from '../kyc/guards/kyc-verified.guard';
 import { InvoiceService } from './invoice.service';
 import { CreateInvoiceDto, MintInvoiceDto, UpdateInvoiceDto } from './dto/invoice.dto';
 import { InvoiceStatus, RiskTier } from '../common/types';
@@ -56,7 +57,7 @@ export class InvoiceController {
   }
 
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, KycVerifiedGuard)
   @ApiOperation({ summary: 'Create a new invoice (SME)' })
   @Post()
   create(@Request() req: any, @Body() dto: CreateInvoiceDto) {

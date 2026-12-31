@@ -327,3 +327,195 @@ Risk tier distribution of invoices.
   { "tier": "high", "count": 15 }
 ]
 ```
+
+---
+
+## KYC / KYB
+
+Identity documents stay with the provider. Kora stores only the outcome.
+When `KYC_REQUIRED=true`, creating or funding an invoice, or trading a position, returns `403` until the wallet is approved.
+
+### POST /kyc/start
+
+**Auth:** Required. Starts verification. Repeating the call while one is pending returns the same record.
+
+**Request body:** `{ "subjectType": "individual" }` — or `business` for KYB.
+
+**Response:** the record, including the `referenceId` to pass to the provider. Returns `409` if the wallet is already approved.
+
+---
+
+### GET /kyc/status
+
+**Auth:** Required. `status` is `unverified | pending | approved | rejected | expired`.
+
+```json
+{ "walletAddress": "GXXXXXXX...", "status": "approved", "record": { ...KycRecord } }
+```
+
+---
+
+### POST /kyc/webhook
+
+Called by the provider, not by clients. Requires `KYC_WEBHOOK_SECRET` to be set.
+
+**Headers:**
+- `x-kyc-timestamp`: Unix time in seconds, at most 5 minutes from server time
+- `x-kyc-signature`: hex HMAC-SHA256 of `<timestamp>.<raw body>`
+
+**Request body:**
+```json
+{
+  "eventId": "evt_123",
+  "referenceId": "uuid",
+  "status": "approved",
+  "occurredAt": "2026-01-01T00:00:00Z",
+  "expiresAt": "2027-01-01T00:00:00Z"
+}
+```
+
+`status` is `pending | approved | rejected`. `reason` and `expiresAt` are optional.
+
+**Response:** `{ "applied": true, "status": "approved" }`. Repeated or out-of-order events return `applied: false`.
+
+---
+
+## Secondary Market
+
+Investors can sell part or all of a funded position before the invoice is repaid.
+
+```
+open ── buy ──► pending_settlement ── confirm ──► sold
+ │ ▲                    │
+ │ └────── reject ──────┘
+ └── cancel ──► cancelled
+```
+
+The payment is **not verified on-chain**. The buyer pays the seller, reports the transaction hash, and the position moves only once the seller confirms. Only invoices that are `partially_funded` or `fully_funded` can be traded. With `KYC_REQUIRED=true`, listing and buying need a verified wallet.
+
+### GET /secondary-market/listings
+
+Browse open listings. No auth required.
+
+**Query params:**
+- `invoiceId`, `riskTier`
+- `maxPrice`: highest ask price in USDC
+- `minYield`: lowest buyer yield in %
+- `sortBy`: `askPrice | principal | yieldPercent | createdAt` (default `createdAt`)
+- `sortOrder`: `asc | desc` (default `desc`)
+- `page`, `limit` (max 100)
+
+Each listing includes `expectedPayout` (principal plus yield), `yieldPercent` (buyer return on the ask price) and the `invoice`.
+
+---
+
+### GET /secondary-market/listings/:id
+
+A single listing in any status.
+
+---
+
+### GET /secondary-market/listings/my
+
+**Auth:** Required. Returns `{ "selling": [...], "buying": [...] }`.
+
+---
+
+### POST /secondary-market/listings
+
+**Auth:** Required. `principal` cannot exceed the position minus what is already on offer.
+
+```json
+{ "invoiceId": "uuid", "principal": 1000, "askPrice": 950 }
+```
+
+---
+
+### POST /secondary-market/listings/:id/buy
+
+**Auth:** Required. Reserves the listing. A transaction hash can settle only one listing.
+
+```json
+{ "settlementTxHash": "64 hex characters" }
+```
+
+---
+
+### POST /secondary-market/listings/:id/confirm
+
+**Auth:** Required, seller only. Transfers the position to the buyer.
+
+---
+
+### POST /secondary-market/listings/:id/reject
+
+**Auth:** Required, seller only. Reopens the listing when the payment did not arrive.
+
+---
+
+### DELETE /secondary-market/listings/:id
+
+**Auth:** Required, seller only. Cancels an open listing.
+
+---
+
+## Watchlist
+
+**Auth:** Required for every endpoint. Each wallet has its own list of up to 200 invoices.
+
+### GET /watchlist
+
+**Query params:**
+- `status`, `riskTier`
+- `sortBy`: `addedAt | daysUntilDue | discountRate | percentFunded` (default `addedAt`)
+- `sortOrder`: `asc | desc` (default `desc`)
+- `page`, `limit` (max 100)
+
+Each item contains the `invoice` plus live values:
+```json
+{
+  "invoiceId": "uuid",
+  "note": "Check debtor history",
+  "statusWhenAdded": "listed",
+  "remainingAmount": 4500,
+  "percentFunded": 50,
+  "daysUntilDue": 60,
+  "statusChanged": true,
+  "invoice": { ...Invoice }
+}
+```
+
+---
+
+### GET /watchlist/summary
+
+```json
+{
+  "total": 12,
+  "openForFunding": 7,
+  "remainingToFund": 82000,
+  "averageDiscountRate": 9.5,
+  "dueSoon": 2,
+  "statusChanged": 3
+}
+```
+
+`dueSoon` counts unsettled invoices due within 14 days.
+
+---
+
+### POST /watchlist
+
+**Request body:** `{ "invoiceId": "uuid", "note": "optional" }`. Returns `409` if already watched.
+
+---
+
+### PATCH /watchlist/:invoiceId
+
+**Request body:** `{ "note": "new note" }`. An empty string clears the note.
+
+---
+
+### DELETE /watchlist/:invoiceId
+
+Returns `204`.

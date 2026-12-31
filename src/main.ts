@@ -6,7 +6,8 @@ import { AppModule } from './app.module';
 import { KoraValidationPipe } from './common/pipes/validation.pipe';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // rawBody is needed to verify webhook signatures
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   const config = app.get(ConfigService);
 
   // Security headers
@@ -34,6 +35,9 @@ async function bootstrap() {
     .addTag('ipfs', 'IPFS / Pinata file storage')
     .addTag('stellar', 'Stellar / Soroban contract interactions')
     .addTag('analytics', 'Portfolio and protocol analytics')
+    .addTag('kyc', 'KYC / KYB verification')
+    .addTag('secondary-market', 'Trading of funded positions between investors')
+    .addTag('watchlist', 'Invoices an investor is following')
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document);

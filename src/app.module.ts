@@ -8,6 +8,9 @@ import { MarketplaceModule } from './marketplace/marketplace.module';
 import { IpfsModule } from './ipfs/ipfs.module';
 import { StellarModule } from './stellar/stellar.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { KycModule } from './kyc/kyc.module';
+import { SecondaryMarketModule } from './secondary-market/secondary-market.module';
+import { WatchlistModule } from './watchlist/watchlist.module';
 import { LoggerMiddleware } from './common/middleware/logger.middleware';
 import { HealthModule } from './health/health.module';
 
@@ -27,6 +30,9 @@ import { HealthModule } from './health/health.module';
     StellarModule,
     AnalyticsModule,
     HealthModule,
+    KycModule,
+    SecondaryMarketModule,
+    WatchlistModule,
   ],
   providers: [
     {
