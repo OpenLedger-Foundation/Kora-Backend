@@ -330,6 +330,13 @@ For a static reference, see **[docs/API.md](docs/API.md)**.
 | `POST` | `/api/v1/watchlist` | JWT | Watch an invoice |
 | `PATCH` | `/api/v1/watchlist/:invoiceId` | JWT | Edit the private note |
 | `DELETE` | `/api/v1/watchlist/:invoiceId` | JWT | Stop watching an invoice |
+| `GET` | `/api/v1/notifications` | JWT | My notifications |
+| `GET` | `/api/v1/notifications/unread-count` | JWT | Number of unread notifications |
+| `PATCH` | `/api/v1/notifications/:id/read` | JWT | Mark as read |
+| `POST` | `/api/v1/notifications/read-all` | JWT | Mark all as read |
+| `DELETE` | `/api/v1/notifications/:id` | JWT | Delete a notification |
+| `GET` | `/api/v1/notifications/preferences` | JWT | My muted types |
+| `PUT` | `/api/v1/notifications/preferences` | JWT | Replace my muted types |
 | `GET` | `/api/v1/health` | — | Liveness probe |
 | `GET` | `/api/v1/health/ready` | — | Readiness probe |
 

@@ -566,3 +566,66 @@ Each entry:
 ```
 
 `settledAt` is when the invoice was repaid or defaulted. Stages not reached yet are `null`.
+
+---
+
+## Notifications
+
+**Auth:** Required for every endpoint. Each wallet keeps its latest 500 notifications.
+
+| Type | Sent to | When |
+|---|---|---|
+| `invoice_funded` | Issuer | An investor funds the invoice |
+| `invoice_fully_funded` | Issuer and investors | Funding is complete |
+| `invoice_repaid` | Investors | The invoice is repaid |
+| `invoice_defaulted` | Issuer and investors | The invoice is marked as defaulted |
+| `sale_payment_reported` | Seller | A buyer reports paying for a listing |
+| `sale_confirmed` | Buyer | The seller confirms the payment |
+| `sale_rejected` | Buyer | The seller reports the payment did not arrive |
+
+### GET /notifications
+
+**Query params:** `type`, `unread` (`true` for only unread), `page`, `limit` (max 100). Newest first.
+
+```json
+{
+  "id": "uuid",
+  "type": "invoice_funded",
+  "message": "Invoice INV-001 received 5000 USDC",
+  "invoiceId": "uuid",
+  "readAt": null,
+  "createdAt": "2026-01-01T00:00:00.000Z"
+}
+```
+
+Sale notifications also include `listingId`.
+
+---
+
+### GET /notifications/unread-count
+
+**Response:** `{ "unread": 3 }`
+
+---
+
+### PATCH /notifications/:id/read
+
+Marks one notification as read.
+
+---
+
+### POST /notifications/read-all
+
+**Response:** `{ "updated": 3 }`
+
+---
+
+### DELETE /notifications/:id
+
+Returns `204`.
+
+---
+
+### GET /notifications/preferences, PUT /notifications/preferences
+
+**Body and response:** `{ "mutedTypes": ["invoice_funded"] }`. Muted types are not stored at all, so unmuting does not bring back missed ones.
