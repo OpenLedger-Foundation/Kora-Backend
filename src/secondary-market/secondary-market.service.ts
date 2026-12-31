@@ -4,11 +4,14 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InvoiceStatus, PaginatedResult, paginate } from '../common/types';
 import { Invoice } from '../invoice/entities/invoice.entity';
 import { InvoiceService } from '../invoice/invoice.service';
 import { MarketplaceService } from '../marketplace/marketplace.service';
+import { NotificationType } from '../notifications/entities/notification.entity';
+import { NotificationsService } from '../notifications/notifications.service';
 import { BrowseListingsDto, BuyListingDto, CreateListingDto } from './dto/secondary-market.dto';
 import { ListingStatus, PositionListing } from './entities/position-listing.entity';
 
@@ -28,6 +31,7 @@ export class SecondaryMarketService {
   constructor(
     private readonly invoiceService: InvoiceService,
     private readonly marketplaceService: MarketplaceService,
+    @Optional() private readonly notificationsService?: NotificationsService,
   ) {}
 
   createListing(sellerWallet: string, dto: CreateListingDto): PositionListing {
@@ -106,11 +110,18 @@ export class SecondaryMarketService {
     if ([...this.listings.values()].some((l) => l.settlementTxHash === settlementTxHash)) {
       throw new ConflictException('This transaction already settles another listing');
     }
-    return this.update(listing, {
+    this.update(listing, {
       status: ListingStatus.PENDING_SETTLEMENT,
       buyerWallet,
       settlementTxHash,
     });
+    this.notify(
+      listing.sellerWallet,
+      listing,
+      NotificationType.SALE_PAYMENT_REPORTED,
+      `A buyer reports paying ${listing.askPrice} USDC for your position. Check the payment, then confirm or reject it`,
+    );
+    return listing;
   }
 
   /** Seller confirms the payment arrived, which hands over the position. */
@@ -123,17 +134,39 @@ export class SecondaryMarketService {
       listing.invoiceId,
       listing.principal,
     );
-    return this.update(listing, { status: ListingStatus.SOLD, soldAt: new Date() });
+    this.update(listing, { status: ListingStatus.SOLD, soldAt: new Date() });
+    this.notify(
+      listing.buyerWallet!,
+      listing,
+      NotificationType.SALE_CONFIRMED,
+      `The seller confirmed your payment. ${listing.principal} USDC of principal is now yours`,
+    );
+    return listing;
   }
 
   /** Seller did not receive the payment: put the listing back on the market. */
   reject(id: string, wallet: string): PositionListing {
     const listing = this.findOwn(id, wallet);
     this.assertStatus(listing, ListingStatus.PENDING_SETTLEMENT);
+    this.notify(
+      listing.buyerWallet!,
+      listing,
+      NotificationType.SALE_REJECTED,
+      'The seller reports not receiving your payment, so the listing is open again',
+    );
     return this.update(listing, {
       status: ListingStatus.OPEN,
       buyerWallet: undefined,
       settlementTxHash: undefined,
+    });
+  }
+
+  private notify(wallet: string, listing: PositionListing, type: NotificationType, message: string): void {
+    this.notificationsService?.notify(wallet, {
+      type,
+      message,
+      invoiceId: listing.invoiceId,
+      listingId: listing.id,
     });
   }
 
