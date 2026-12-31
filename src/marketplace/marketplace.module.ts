@@ -8,5 +8,6 @@ import { KycModule } from '../kyc/kyc.module';
   imports: [InvoiceModule, KycModule],
   controllers: [MarketplaceController],
   providers: [MarketplaceService],
+  exports: [MarketplaceService],
 })
 export class MarketplaceModule {}

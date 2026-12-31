@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InvoiceService } from '../invoice/invoice.service';
 import { FilterInvoicesDto, FundInvoiceDto } from './dto/marketplace.dto';
 import { Invoice } from '../invoice/entities/invoice.entity';
@@ -53,5 +53,24 @@ export class MarketplaceService {
       const expectedYield = invested * (invoice.discountRate / 100);
       return { invoiceId, invested, expectedYield, invoice };
     });
+  }
+
+  /** Principal a wallet holds in one invoice. */
+  getPositionAmount(walletAddress: string, invoiceId: string): number {
+    return positions.get(walletAddress)?.get(invoiceId) ?? 0;
+  }
+
+  /** Move principal in an invoice from one wallet to another. */
+  transferPosition(from: string, to: string, invoiceId: string, amount: number): void {
+    const held = this.getPositionAmount(from, invoiceId);
+    if (amount <= 0 || amount > held) {
+      throw new BadRequestException('Transfer amount exceeds the position held');
+    }
+    const sender = positions.get(from)!;
+    if (amount === held) sender.delete(invoiceId);
+    else sender.set(invoiceId, held - amount);
+
+    if (!positions.has(to)) positions.set(to, new Map());
+    positions.get(to)!.set(invoiceId, this.getPositionAmount(to, invoiceId) + amount);
   }
 }
