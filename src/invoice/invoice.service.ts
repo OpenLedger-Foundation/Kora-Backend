@@ -1,6 +1,7 @@
-import { Injectable, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { Injectable, ForbiddenException, BadRequestException, Optional } from '@nestjs/common';
 import { CreateInvoiceDto, MintInvoiceDto, UpdateInvoiceDto } from './dto/invoice.dto';
 import { Invoice } from './entities/invoice.entity';
+import { InvoiceEvent, InvoiceEvents, InvoiceEventType } from './invoice-events';
 import { InvoiceStatus, RiskTier, PaginatedResult, paginate } from '../common/types';
 import { InvoiceNotFoundException } from '../common/exceptions/invoice-not-found.exception';
 
@@ -23,6 +24,20 @@ export interface InvoiceSearchOptions {
 
 @Injectable()
 export class InvoiceService {
+  constructor(@Optional() private readonly events?: InvoiceEvents) {}
+
+  private emit(type: InvoiceEventType, invoice: Invoice, details: Partial<InvoiceEvent> = {}): void {
+    this.events?.emit({
+      type,
+      invoiceId: invoice.id,
+      invoiceNumber: invoice.invoiceNumber,
+      issuerWallet: invoice.issuerWallet,
+      status: invoice.status,
+      occurredAt: new Date(),
+      ...details,
+    });
+  }
+
   create(walletAddress: string, dto: CreateInvoiceDto): Invoice {
     const { tier, score } = calcRisk(dto.amount, dto.discountRate);
     const now = new Date();
@@ -39,6 +54,7 @@ export class InvoiceService {
       updatedAt: now,
     };
     store.set(invoice.id, invoice);
+    this.emit(InvoiceEventType.CREATED, invoice);
     return invoice;
   }
 
@@ -90,8 +106,10 @@ export class InvoiceService {
   update(id: string, walletAddress: string, dto: UpdateInvoiceDto): Invoice {
     const invoice = this.findOne(id);
     if (invoice.issuerWallet !== walletAddress) throw new ForbiddenException();
+    const changedFields = Object.keys(dto).filter((key) => dto[key] !== undefined && dto[key] !== invoice[key]);
     Object.assign(invoice, dto, { updatedAt: new Date() });
     store.set(id, invoice);
+    if (changedFields.length) this.emit(InvoiceEventType.UPDATED, invoice, { changedFields });
     return invoice;
   }
 
@@ -125,6 +143,7 @@ export class InvoiceService {
       throw new BadRequestException('Only PENDING invoices can be deleted');
     }
     store.delete(id);
+    this.emit(InvoiceEventType.DELETED, invoice);
   }
 
   repay(id: string, walletAddress: string): Invoice {
