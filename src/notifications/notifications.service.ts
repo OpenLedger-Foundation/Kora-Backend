@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PaginatedResult, paginate } from '../common/types';
 import { FilterNotificationsDto } from './dto/notifications.dto';
-import { Notification } from './entities/notification.entity';
+import { Notification, NotificationType } from './entities/notification.entity';
 
 export const MAX_NOTIFICATIONS = 500;
 
@@ -11,8 +11,11 @@ export type NewNotification = Pick<Notification, 'type' | 'message' | 'invoiceId
 export class NotificationsService {
   // In-memory store (wallet → notifications, newest first) — replace with DB in production
   private readonly inboxes = new Map<string, Notification[]>();
+  private readonly mutedTypes = new Map<string, Set<NotificationType>>();
 
   notify(wallet: string, notification: NewNotification): void {
+    if (this.mutedTypes.get(wallet)?.has(notification.type)) return;
+
     const inbox = this.getInbox(wallet);
     inbox.unshift({
       ...notification,
@@ -51,6 +54,15 @@ export class NotificationsService {
   remove(wallet: string, id: string): void {
     const notification = this.findOne(wallet, id);
     this.inboxes.set(wallet, this.getInbox(wallet).filter((n) => n !== notification));
+  }
+
+  getPreferences(wallet: string): { mutedTypes: NotificationType[] } {
+    return { mutedTypes: [...(this.mutedTypes.get(wallet) ?? [])] };
+  }
+
+  setPreferences(wallet: string, mutedTypes: NotificationType[]): { mutedTypes: NotificationType[] } {
+    this.mutedTypes.set(wallet, new Set(mutedTypes));
+    return this.getPreferences(wallet);
   }
 
   private findOne(wallet: string, id: string): Notification {
