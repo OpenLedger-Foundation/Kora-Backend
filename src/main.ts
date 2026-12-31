@@ -39,6 +39,7 @@ async function bootstrap() {
     .addTag('secondary-market', 'Trading of funded positions between investors')
     .addTag('watchlist', 'Invoices an investor is following')
     .addTag('notifications', 'In-app notifications')
+    .addTag('portfolio', 'Investor holdings and exposure')
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document);
