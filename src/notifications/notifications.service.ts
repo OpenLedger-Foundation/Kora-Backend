@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PaginatedResult, paginate } from '../common/types';
 import { FilterNotificationsDto } from './dto/notifications.dto';
 import { Notification } from './entities/notification.entity';
@@ -33,6 +33,30 @@ export class NotificationsService {
 
   countUnread(wallet: string): { unread: number } {
     return { unread: this.getInbox(wallet).filter((n) => n.readAt === null).length };
+  }
+
+  markRead(wallet: string, id: string): Notification {
+    const notification = this.findOne(wallet, id);
+    notification.readAt ??= new Date();
+    return notification;
+  }
+
+  markAllRead(wallet: string): { updated: number } {
+    const unread = this.getInbox(wallet).filter((n) => n.readAt === null);
+    const now = new Date();
+    unread.forEach((n) => (n.readAt = now));
+    return { updated: unread.length };
+  }
+
+  remove(wallet: string, id: string): void {
+    const notification = this.findOne(wallet, id);
+    this.inboxes.set(wallet, this.getInbox(wallet).filter((n) => n !== notification));
+  }
+
+  private findOne(wallet: string, id: string): Notification {
+    const notification = this.getInbox(wallet).find((n) => n.id === id);
+    if (!notification) throw new NotFoundException(`Notification with id "${id}" was not found`);
+    return notification;
   }
 
   private getInbox(wallet: string): Notification[] {
