@@ -55,3 +55,11 @@ export interface PortfolioAllocation {
   byCategory: AllocationSlice[];
   byJurisdiction: AllocationSlice[];
 }
+
+export interface ConcentrationWarning {
+  kind: 'invoice' | 'jurisdiction';
+  name: string;
+  percent: number;
+  /** The share, in %, above which this warning appears. */
+  threshold: number;
+}

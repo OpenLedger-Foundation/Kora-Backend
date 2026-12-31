@@ -1,9 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { InvoiceStatus } from '../common/types';
 import { MarketplaceService } from '../marketplace/marketplace.service';
-import { AllocationSlice, Holding, HoldingState, PortfolioAllocation, PortfolioSummary } from './portfolio.types';
+import {
+  AllocationSlice,
+  ConcentrationWarning,
+  Holding,
+  HoldingState,
+  PortfolioAllocation,
+  PortfolioSummary,
+} from './portfolio.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_INVOICE_PERCENT = 25;
+const MAX_JURISDICTION_PERCENT = 50;
 
 function sum<T>(items: T[], value: (item: T) => number): number {
   return items.reduce((total, item) => total + value(item), 0);
@@ -86,6 +95,24 @@ export class PortfolioService {
     return [...totals.entries()]
       .map(([name, principal]) => ({ name, principal, percent: percent(principal, total) }))
       .sort((a, b) => b.principal - a.principal);
+  }
+
+  /** Invoices or jurisdictions holding an outsized share of active principal. */
+  getConcentrationWarnings(wallet: string): ConcentrationWarning[] {
+    const active = this.getActiveHoldings(wallet);
+    const over = (
+      kind: ConcentrationWarning['kind'],
+      threshold: number,
+      nameOf: (holding: Holding) => string,
+    ): ConcentrationWarning[] =>
+      this.slice(active, nameOf)
+        .filter((s) => s.percent > threshold)
+        .map((s) => ({ kind, name: s.name, percent: s.percent, threshold }));
+
+    return [
+      ...over('invoice', MAX_INVOICE_PERCENT, (h) => h.invoiceId),
+      ...over('jurisdiction', MAX_JURISDICTION_PERCENT, (h) => h.jurisdiction),
+    ];
   }
 
   private toState(status: InvoiceStatus): HoldingState {
