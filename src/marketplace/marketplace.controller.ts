@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { KycVerifiedGuard } from '../kyc/guards/kyc-verified.guard';
 import { MarketplaceService } from './marketplace.service';
 import { FundInvoiceDto, FilterInvoicesDto } from './dto/marketplace.dto';
 
@@ -25,7 +26,7 @@ export class MarketplaceController {
   }
 
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, KycVerifiedGuard)
   @ApiOperation({ summary: 'Fund an invoice (Investor)' })
   @Post('fund')
   fund(@Request() req: any, @Body() dto: FundInvoiceDto) {
