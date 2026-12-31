@@ -10,6 +10,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ## [Unreleased]
 
 ### Added
+- **KYC module** — start verification, read status, and receive HMAC-signed provider webhooks
+- `KYC_REQUIRED` — optionally require verified wallets to create and fund invoices
 - `GET /api/v1/health` — liveness probe returning uptime and server version
 - `GET /api/v1/health/ready` — readiness probe with per-service dependency status
 - `GET /api/v1/analytics/jurisdictions` — invoice volume grouped by jurisdiction

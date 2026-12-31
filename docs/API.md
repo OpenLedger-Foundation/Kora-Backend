@@ -327,3 +327,53 @@ Risk tier distribution of invoices.
   { "tier": "high", "count": 15 }
 ]
 ```
+
+---
+
+## KYC / KYB
+
+Identity documents stay with the provider. Kora stores only the outcome.
+When `KYC_REQUIRED=true`, creating or funding an invoice returns `403` until the wallet is approved.
+
+### POST /kyc/start
+
+**Auth:** Required. Starts verification. Repeating the call while one is pending returns the same record.
+
+**Request body:** `{ "subjectType": "individual" }` — or `business` for KYB.
+
+**Response:** the record, including the `referenceId` to pass to the provider. Returns `409` if the wallet is already approved.
+
+---
+
+### GET /kyc/status
+
+**Auth:** Required. `status` is `unverified | pending | approved | rejected | expired`.
+
+```json
+{ "walletAddress": "GXXXXXXX...", "status": "approved", "record": { ...KycRecord } }
+```
+
+---
+
+### POST /kyc/webhook
+
+Called by the provider, not by clients. Requires `KYC_WEBHOOK_SECRET` to be set.
+
+**Headers:**
+- `x-kyc-timestamp`: Unix time in seconds, at most 5 minutes from server time
+- `x-kyc-signature`: hex HMAC-SHA256 of `<timestamp>.<raw body>`
+
+**Request body:**
+```json
+{
+  "eventId": "evt_123",
+  "referenceId": "uuid",
+  "status": "approved",
+  "occurredAt": "2026-01-01T00:00:00Z",
+  "expiresAt": "2027-01-01T00:00:00Z"
+}
+```
+
+`status` is `pending | approved | rejected`. `reason` and `expiresAt` are optional.
+
+**Response:** `{ "applied": true, "status": "approved" }`. Repeated or out-of-order events return `applied: false`.

@@ -267,6 +267,8 @@ See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** for full Docker and PM2 guides.
 | `MARKETPLACE_CONTRACT_ID` | No | — | Deployed marketplace contract |
 | `PINATA_JWT` | **Yes** (for uploads) | — | Pinata API JWT |
 | `PINATA_GATEWAY` | No | Pinata gateway | Public IPFS gateway URL |
+| `KYC_WEBHOOK_SECRET` | **Yes** (for KYC webhooks) | — | Shared secret for webhook signatures |
+| `KYC_REQUIRED` | No | `false` | Require verified wallets to create and fund invoices |
 | `CORS_ORIGINS` | No | `http://localhost:3000` | Comma-separated allowed origins |
 | `THROTTLE_TTL` | No | `60` | Rate-limit window in seconds |
 | `THROTTLE_LIMIT` | No | `100` | Max requests per window |
@@ -310,6 +312,9 @@ For a static reference, see **[docs/API.md](docs/API.md)**.
 | `GET` | `/api/v1/analytics/jurisdictions` | — | Volume by jurisdiction |
 | `GET` | `/api/v1/analytics/trends` | — | Monthly invoice trend |
 | `GET` | `/api/v1/analytics/investor` | JWT | Investor portfolio summary |
+| `POST` | `/api/v1/kyc/start` | JWT | Start KYC/KYB verification |
+| `GET` | `/api/v1/kyc/status` | JWT | My verification status |
+| `POST` | `/api/v1/kyc/webhook` | HMAC | Provider decision webhook |
 | `GET` | `/api/v1/health` | — | Liveness probe |
 | `GET` | `/api/v1/health/ready` | — | Readiness probe |
 
