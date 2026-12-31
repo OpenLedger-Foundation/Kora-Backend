@@ -12,6 +12,7 @@ import { KycModule } from './kyc/kyc.module';
 import { SecondaryMarketModule } from './secondary-market/secondary-market.module';
 import { WatchlistModule } from './watchlist/watchlist.module';
 import { InvoiceHistoryModule } from './invoice-history/invoice-history.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { LoggerMiddleware } from './common/middleware/logger.middleware';
 import { HealthModule } from './health/health.module';
 
@@ -35,6 +36,7 @@ import { HealthModule } from './health/health.module';
     SecondaryMarketModule,
     WatchlistModule,
     InvoiceHistoryModule,
+    NotificationsModule,
   ],
   providers: [
     {
